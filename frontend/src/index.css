@@ -1,9 +1,69 @@
 @import "tailwindcss";
-@import "@fontsource/comic-neue";
 
-* , body{
-  font-family: 'Comic Neue', cursive;
-  font-weight: bolder;
+:root {
+  font-family: "Aptos", "Segoe UI", sans-serif;
+  color: #17231f;
+  background: #f5f8f6;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  font-family: "Aptos", "Segoe UI", sans-serif;
+  font-weight: 400;
+  background: #f5f8f6;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+svg[aria-hidden="true"] {
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 3px solid rgb(13 148 113 / 35%);
+  outline-offset: 2px;
+}
+
+::selection {
+  color: #12362d;
+  background: #b7ead9;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-spin,
+  .animate-blink,
+  .animate-border-blink {
+    animation: none;
+  }
+
+  :root *,
+  :root *::before,
+  :root *::after {
+    scroll-behavior: auto;
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+  }
 }
 
 @keyframes blink {
@@ -33,22 +93,6 @@
 
 .animate-border-blink {
   animation: border-blink 1s infinite ease-in-out;
-}
-
-
-@keyframes slideIn {
-  from {
-    opacity: 0;
-    transform: translateY(-10px) translateX(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0px) translateX(0px);
-  }
-}
-
-.animate-slide-in {
-  animation: slideIn 0.25s ease-out;
 }
 
 

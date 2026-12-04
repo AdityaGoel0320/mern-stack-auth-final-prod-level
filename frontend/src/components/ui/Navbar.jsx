@@ -1,9 +1,13 @@
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useState, useRef, useEffect } from "react";
+import api from "../../services/api";
+import { getApiErrorMessage } from "../../utils/apiError";
 
 export default function Navbar({ user, onLogout }) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
+  const [loggingOut, setLoggingOut] = useState(false);
   const dropdownRef = useRef(null);
   const navigate = useNavigate();
   const location = useLocation();
@@ -26,12 +30,21 @@ export default function Navbar({ user, onLogout }) {
 
   const isActive = (path) => location.pathname === path;
 
-  const handleLogout = () => {
-    setDropdownOpen(false);
-    if (onLogout) {
-      onLogout();
-    } else {
-      navigate("/login");
+  const handleLogout = async () => {
+    setLogoutError("");
+    setLoggingOut(true);
+    try {
+      if (onLogout) {
+        await onLogout();
+      } else {
+        await api.post("/auth/logout");
+      }
+      setDropdownOpen(false);
+      await navigate("/login", { replace: true });
+    } catch (error) {
+      setLogoutError(getApiErrorMessage(error, "We couldn't sign you out. Please try again."));
+    } finally {
+      setLoggingOut(false);
     }
   };
 
@@ -45,8 +58,9 @@ export default function Navbar({ user, onLogout }) {
               to="/"
               className="flex items-center gap-2.5 group transition-transform active:scale-95"
             >
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/20 group-hover:shadow-indigo-500/30 transition-all">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-800 text-white transition-colors group-hover:bg-emerald-700">
                 <svg
+                  aria-hidden="true"
                   className="h-5 w-5"
                   fill="none"
                   stroke="currentColor"
@@ -60,8 +74,8 @@ export default function Navbar({ user, onLogout }) {
                   />
                 </svg>
               </div>
-              <span className="text-lg font-bold text-slate-900 tracking-tight group-hover:text-indigo-600 transition-colors">
-                Workspace
+              <span className="text-lg font-bold text-slate-900 transition-colors group-hover:text-emerald-800">
+                Account Hub
               </span>
             </Link>
           </div>
@@ -72,8 +86,8 @@ export default function Navbar({ user, onLogout }) {
               to="/"
               className={`px-4 py-2 rounded-xl text-sm transition-all ${
                 isActive("/")
-                  ? "bg-indigo-50 text-indigo-600 font-semibold"
-                  : "hover:text-indigo-600 hover:bg-slate-50"
+                  ? "bg-emerald-50 font-semibold text-emerald-900"
+                  : "hover:bg-slate-50 hover:text-emerald-800"
               }`}
             >
               Home
@@ -82,8 +96,8 @@ export default function Navbar({ user, onLogout }) {
               to="/about-us"
               className={`px-4 py-2 rounded-xl text-sm transition-all ${
                 isActive("/about-us")
-                  ? "bg-indigo-50 text-indigo-600 font-semibold"
-                  : "hover:text-indigo-600 hover:bg-slate-50"
+                  ? "bg-emerald-50 font-semibold text-emerald-900"
+                  : "hover:bg-slate-50 hover:text-emerald-800"
               }`}
             >
               About Us
@@ -96,11 +110,11 @@ export default function Navbar({ user, onLogout }) {
               <button
                 type="button"
                 onClick={() => setDropdownOpen(!dropdownOpen)}
-                className="group relative flex items-center gap-3 rounded-full bg-slate-100/80 p-1 pl-2.5 pr-1 border border-slate-200/60 hover:border-indigo-300 hover:bg-indigo-50/50 transition-all focus:outline-none focus:ring-4 focus:ring-indigo-600/10"
+                className="group relative flex items-center gap-3 rounded-full border border-slate-200 bg-white p-1 pl-2.5 pr-1 transition-colors hover:border-emerald-300 hover:bg-emerald-50/50"
                 aria-expanded={dropdownOpen}
                 aria-haspopup="true"
               >
-                <span className="hidden sm:inline-block text-xs font-semibold text-slate-700 group-hover:text-indigo-600 transition-colors">
+                <span className="hidden sm:inline-block text-xs font-semibold text-slate-700 transition-colors group-hover:text-emerald-800">
                   {currentUser.name}
                 </span>
 
@@ -108,14 +122,15 @@ export default function Navbar({ user, onLogout }) {
                   <img
                     src={currentUser.avatar}
                     alt={currentUser.name}
-                    className="h-8 w-8 rounded-full bg-indigo-100 object-cover ring-2 ring-indigo-600/20 group-hover:ring-indigo-600 transition-all"
+                    className="h-8 w-8 rounded-full bg-emerald-100 object-cover ring-2 ring-emerald-700/20 transition-all group-hover:ring-emerald-700"
                   />
                   <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white" />
                 </div>
 
                 <svg
+                  aria-hidden="true"
                   className={`hidden sm:block h-4 w-4 text-slate-400 transition-transform duration-200 ${
-                    dropdownOpen ? "rotate-180 text-indigo-600" : ""
+                    dropdownOpen ? "rotate-180 text-emerald-800" : ""
                   }`}
                   fill="none"
                   stroke="currentColor"
@@ -131,12 +146,12 @@ export default function Navbar({ user, onLogout }) {
               </button>
 
               {dropdownOpen && (
-                <div className="absolute right-0 mt-3 w-64 rounded-2xl bg-white p-2 shadow-2xl shadow-indigo-900/15 border border-slate-200/80 transition-all duration-200 animate-in fade-in slide-in-from-top-2 z-50">
+                <div className="absolute right-0 z-50 mt-3 w-64 rounded-xl border border-slate-200 bg-white p-2 shadow-xl shadow-slate-900/10">
                   <div className="flex items-center gap-3 px-3 py-3 border-b border-slate-100 mb-1">
                     <img
                       src={currentUser.avatar}
                       alt={currentUser.name}
-                      className="h-10 w-10 rounded-full bg-indigo-100 p-0.5 border border-indigo-200"
+                      className="h-10 w-10 rounded-full border border-emerald-200 bg-emerald-100 p-0.5"
                     />
                     <div className="overflow-hidden">
                       <p className="text-sm font-bold text-slate-900 truncate">
@@ -152,10 +167,11 @@ export default function Navbar({ user, onLogout }) {
                     <Link
                       to="/profile"
                       onClick={() => setDropdownOpen(false)}
-                      className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors"
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-emerald-50 hover:text-emerald-800"
                     >
                       <svg
-                        className="h-4 w-4 text-slate-400 group-hover:text-indigo-600"
+                        aria-hidden="true"
+                        className="h-4 w-4 text-slate-400"
                         fill="none"
                         stroke="currentColor"
                         viewBox="0 0 24 24"
@@ -170,41 +186,18 @@ export default function Navbar({ user, onLogout }) {
                       Profile
                     </Link>
 
-                    <Link
-                      to="/settings"
-                      onClick={() => setDropdownOpen(false)}
-                      className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 transition-colors"
-                    >
-                      <svg
-                        className="h-4 w-4 text-slate-400"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
-                        />
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-                        />
-                      </svg>
-                      Settings
-                    </Link>
                   </div>
 
                   <div className="border-t border-slate-100 mt-1 pt-1">
+                    {logoutError && <p className="px-3 py-2 text-xs text-rose-700" role="alert">{logoutError}</p>}
                     <button
                       type="button"
                       onClick={handleLogout}
-                      className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50 transition-colors"
+                      disabled={loggingOut}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-rose-700 transition-colors hover:bg-rose-50 disabled:opacity-60"
                     >
                       <svg
+                        aria-hidden="true"
                         className="h-4 w-4 text-red-500"
                         fill="none"
                         stroke="currentColor"
@@ -217,7 +210,7 @@ export default function Navbar({ user, onLogout }) {
                           d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
                         />
                       </svg>
-                      Sign Out
+                      {loggingOut ? "Signing out..." : "Sign out"}
                     </button>
                   </div>
                 </div>
@@ -228,9 +221,12 @@ export default function Navbar({ user, onLogout }) {
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-expanded={mobileMenuOpen}
               className="md:hidden rounded-xl p-2 text-slate-600 hover:bg-slate-100 focus:outline-none"
             >
               <svg
+                aria-hidden="true"
                 className="h-6 w-6"
                 fill="none"
                 stroke="currentColor"
@@ -261,14 +257,14 @@ export default function Navbar({ user, onLogout }) {
             <Link
               to="/"
               onClick={() => setMobileMenuOpen(false)}
-              className="block rounded-xl px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-600"
+              className="block rounded-lg px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-800"
             >
               Home
             </Link>
             <Link
               to="/about-us"
               onClick={() => setMobileMenuOpen(false)}
-              className="block rounded-xl px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-600"
+              className="block rounded-lg px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-800"
             >
               About Us
             </Link>

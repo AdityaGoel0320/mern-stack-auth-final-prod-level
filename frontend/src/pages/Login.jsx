@@ -1,9 +1,12 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import api from "../services/api"; // Path to your configured axios instance
+import { getApiErrorMessage } from "../utils/apiError";
 
 export default function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const sessionExpired = new URLSearchParams(location.search).get("session") === "expired";
 
   const [formData, setFormData] = useState({
     email: "",
@@ -12,8 +15,21 @@ export default function Login() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [notice, setNotice] = useState(() => {
+    if (location.state?.successMessage) {
+      return { type: "success", message: location.state.successMessage };
+    }
+    if (location.state?.authMessage) {
+      return { type: "info", message: location.state.authMessage };
+    }
+    return null;
+  });
+  const [error, setError] = useState(
+    sessionExpired ? "Your session expired. Please sign in again." : ""
+  );
 
   const handleChange = (e) => {
+    setError("");
     setFormData({
       ...formData,
       [e.target.name]: e.target.value,
@@ -22,37 +38,35 @@ export default function Login() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError("");
+    setNotice(null);
     setLoading(true);
 
     try {
-      const response = await api.post("/auth/login", formData);
+      await api.post("/auth/login", formData);
 
-      alert("Login Successful!");
-      console.log(response.data);
-
-      navigate("/");
+      await navigate(location.state?.from?.pathname || "/", { replace: true });
     } catch (error) {
       console.error(error);
-      const errorMessage = error.response?.data?.message || "Login Failed";
-      alert(errorMessage);
+      setError(getApiErrorMessage(error, "We couldn't sign you in. Check your details and try again."));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-slate-50 overflow-hidden p-4 sm:p-6 lg:p-8">
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#f5f8f6] p-4 sm:p-6 lg:p-8">
       {/* Background Decorative Ambient Glows for Modern SaaS Vibe */}
-      <div className="absolute top-1/4 -left-20 h-72 w-72 rounded-full bg-indigo-300/30 blur-3xl pointer-events-none" />
-      <div className="absolute bottom-1/4 -right-20 h-80 w-80 rounded-full bg-purple-300/30 blur-3xl pointer-events-none" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-72 bg-linear-to-b from-emerald-50 to-transparent" />
 
       {/* Login Card */}
-      <div className="relative w-full max-w-md rounded-2xl bg-white/80 backdrop-blur-xl p-6 sm:p-8 shadow-2xl shadow-indigo-900/10 border border-slate-200/80 transition-all duration-300">
+      <div className="relative w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-900/4 sm:p-9">
         
         {/* Header / Logo */}
         <div className="text-center space-y-3 mb-8">
-          <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 text-white shadow-lg shadow-indigo-500/30 transform transition-transform hover:scale-105">
+          <div className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-700 text-white shadow-lg shadow-emerald-900/15">
             <svg
+              aria-hidden="true"
               className="h-6 w-6"
               fill="none"
               stroke="currentColor"
@@ -66,16 +80,35 @@ export default function Login() {
               />
             </svg>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+          <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">
             Welcome back
           </h1>
-          <p className="text-sm text-slate-500 font-medium">
+          <p className="text-sm text-slate-500">
             Enter your credentials to access your workspace
           </p>
         </div>
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-5">
+          {notice && !error && (
+            <div
+              role="status"
+              aria-live="polite"
+              className={`rounded-lg border px-4 py-3 text-sm ${
+                notice.type === "success"
+                  ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                  : "border-sky-200 bg-sky-50 text-sky-800"
+              }`}
+            >
+              <p>{notice.message}</p>
+            </div>
+          )}
+          {error && (
+            <div role="alert" aria-live="assertive" className="flex items-center gap-3 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center font-bold leading-none" aria-hidden="true">!</span>
+              <p>{error}</p>
+            </div>
+          )}
           {/* Email Input */}
           <div className="space-y-1.5">
             <label
@@ -92,7 +125,7 @@ export default function Login() {
                 placeholder="name@company.com"
                 value={formData.email}
                 onChange={handleChange}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-3 text-sm text-slate-900 placeholder-slate-400 outline-none transition-all duration-200 focus:border-indigo-600 focus:bg-white focus:ring-4 focus:ring-indigo-600/10"
+                className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 placeholder-slate-400 outline-none transition-colors focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10"
                 required
               />
             </div>
@@ -100,19 +133,13 @@ export default function Login() {
 
           {/* Password Input with Show/Hide Eye Toggle */}
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
+            <div>
               <label
                 htmlFor="password"
                 className="block text-xs font-semibold uppercase tracking-wider text-slate-600"
               >
                 Password
               </label>
-              <Link
-                to="/forgot-password"
-                className="text-xs font-semibold text-indigo-600 hover:text-indigo-500 transition-colors"
-              >
-                Forgot?
-              </Link>
             </div>
 
             <div className="relative flex items-center">
@@ -123,7 +150,7 @@ export default function Login() {
                 placeholder="••••••••"
                 value={formData.password}
                 onChange={handleChange}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-4 pr-11 py-3 text-sm text-slate-900 placeholder-slate-400 outline-none transition-all duration-200 focus:border-indigo-600 focus:bg-white focus:ring-4 focus:ring-indigo-600/10"
+                className="w-full rounded-lg border border-slate-300 bg-white py-3 pl-4 pr-11 text-sm text-slate-900 placeholder-slate-400 outline-none transition-colors focus:border-emerald-700 focus:ring-4 focus:ring-emerald-700/10"
                 required
               />
 
@@ -131,12 +158,13 @@ export default function Login() {
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 text-slate-400 hover:text-indigo-600 focus:outline-none p-1 rounded-lg transition-colors duration-200"
+                className="absolute right-3 inline-flex h-7 w-7 items-center justify-center text-slate-400 hover:text-indigo-600 focus:outline-none p-1 rounded-lg transition-colors duration-200"
                 aria-label={showPassword ? "Hide password" : "Show password"}
               >
                 {showPassword ? (
                   /* Eye Off Icon */
                   <svg
+                    aria-hidden="true"
                     className="h-5 w-5 transition-transform duration-200 ease-in-out scale-100"
                     fill="none"
                     stroke="currentColor"
@@ -152,6 +180,7 @@ export default function Login() {
                 ) : (
                   /* Eye Icon */
                   <svg
+                    aria-hidden="true"
                     className="h-5 w-5 transition-transform duration-200 ease-in-out scale-100"
                     fill="none"
                     stroke="currentColor"
@@ -179,11 +208,12 @@ export default function Login() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-3.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 transition-all duration-200 hover:from-indigo-500 hover:to-violet-500 hover:shadow-indigo-500/35 focus:outline-none focus:ring-4 focus:ring-indigo-600/20 active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed disabled:active:scale-100 flex justify-center items-center"
+            className="flex w-full items-center justify-center rounded-lg bg-emerald-800 px-4 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading ? (
               <span className="flex items-center gap-2">
                 <svg
+                  aria-hidden="true"
                   className="animate-spin h-5 w-5 text-white"
                   xmlns="http://www.w3.org/2000/svg"
                   fill="none"
@@ -212,11 +242,11 @@ export default function Login() {
         </form>
 
         {/* Footer */}
-        <p className="mt-8 text-center text-sm font-medium text-slate-500">
+        <p className="mt-8 text-center text-sm text-slate-500">
           Don't have an account?{" "}
           <Link
             to="/register"
-            className="font-semibold text-indigo-600 hover:text-indigo-500 transition-colors hover:underline"
+            className="font-semibold text-emerald-800 transition-colors hover:text-emerald-700"
           >
             Create an account
           </Link>

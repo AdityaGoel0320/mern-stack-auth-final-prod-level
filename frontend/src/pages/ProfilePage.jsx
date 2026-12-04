@@ -5,6 +5,7 @@ import api from "../services/api";
 import AvatarCropper from "../components/profile/AvatarCropper";
 
 import { formatCreatedAt } from "../utils/date";
+import { getApiErrorMessage } from "../utils/apiError";
 
 
 // ==================================================
@@ -38,6 +39,7 @@ const ProfilePage = () => {
   const [loading, setLoading] = useState(true);
 
   const [error, setError] = useState("");
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
 
   // ==================================================
@@ -76,6 +78,7 @@ const ProfilePage = () => {
   // ==================================================
 
   useEffect(() => {
+    let isActive = true;
 
     const getProfile = async () => {
 
@@ -89,6 +92,7 @@ const ProfilePage = () => {
 
 
         // Store profile
+        if (!isActive) return;
         setProfile(userData);
 
 
@@ -104,31 +108,23 @@ const ProfilePage = () => {
 
 
       } catch (err) {
-
-        console.error(
-          "Profile error:",
-          err
-        );
-
-
-        setError(
-          err.response?.data?.message ||
-            err.message ||
-            "Failed to fetch profile"
-        );
+        if (isActive) {
+          setError(getApiErrorMessage(err, "We couldn't load your profile. Please try again."));
+        }
 
 
       } finally {
 
-        setLoading(false);
+        if (isActive) setLoading(false);
 
       }
     };
 
 
-    getProfile();
+    void getProfile();
+    return () => { isActive = false; };
 
-  }, []);
+  }, [loadAttempt]);
 
 
   // ==================================================
@@ -140,8 +136,7 @@ const ProfilePage = () => {
     return () => {
 
       if (
-        avatarPreview &&
-        avatarPreview.startsWith("blob:")
+        avatarPreview?.startsWith("blob:")
       ) {
 
         URL.revokeObjectURL(
@@ -400,10 +395,7 @@ const ProfilePage = () => {
       );
 
 
-      setUpdateError(
-        err.response?.data?.message ||
-          "Failed to update avatar. Try again."
-      );
+      setUpdateError(getApiErrorMessage(err, "Failed to update your profile picture. Please try again."));
 
 
     } finally {
@@ -479,11 +471,11 @@ const ProfilePage = () => {
   if (loading) {
 
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-
-        <p className="text-gray-600 font-medium">
-          Loading profile...
-        </p>
+      <div className="flex min-h-[50vh] items-center justify-center bg-[#f5f8f6] p-6">
+        <div className="flex items-center gap-3 text-sm font-medium text-slate-600" role="status" aria-live="polite">
+          <span aria-hidden="true" className="h-5 w-5 animate-spin rounded-full border-2 border-slate-200 border-t-emerald-700" />
+          <span>Loading your profile...</span>
+        </div>
 
       </div>
     );
@@ -498,21 +490,13 @@ const ProfilePage = () => {
   if (error) {
 
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50">
-
-        <p className="text-red-500 mb-4 font-medium">
-          {error}
-        </p>
-
-
-        <button
-          onClick={() =>
-            window.location.reload()
-          }
-          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-        >
-          Try Again
-        </button>
+      <div className="flex min-h-[50vh] items-center justify-center bg-[#f5f8f6] p-6">
+        <section className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-7 text-center shadow-sm">
+          <div className="mx-auto mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-rose-50 font-bold text-rose-700" aria-hidden="true">!</div>
+          <h1 className="text-lg font-semibold text-slate-900">Profile unavailable</h1>
+          <p className="mt-2 text-sm leading-6 text-slate-600" role="alert">{error}</p>
+          <button type="button" onClick={() => { setError(""); setLoading(true); setLoadAttempt((value) => value + 1); }} className="mt-5 rounded-lg bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-700">Try again</button>
+        </section>
 
       </div>
     );
@@ -552,7 +536,7 @@ const ProfilePage = () => {
 
       <div className="max-w-2xl mx-auto px-4 py-12">
 
-        <div className="bg-white border border-gray-200 rounded-2xl shadow-sm p-8">
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
 
 
           {/* ==================================================
@@ -573,7 +557,7 @@ const ProfilePage = () => {
                       PRESET_AVATARS[0]
                 }
                 alt="Avatar"
-                className="w-20 h-20 rounded-full object-cover border-2 border-indigo-100 shadow-sm"
+                className="h-20 w-20 rounded-full border-2 border-emerald-100 object-cover shadow-sm"
               />
 
 
@@ -587,11 +571,12 @@ const ProfilePage = () => {
                       true
                     )
                   }
-                  className="absolute bottom-0 right-0 rounded-full bg-indigo-600 p-1.5 text-white shadow-md hover:bg-indigo-700 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+                  className="absolute bottom-0 right-0 rounded-full bg-emerald-800 p-1.5 text-white shadow-md transition-colors hover:bg-emerald-700"
                   title="Change Avatar"
                 >
 
                   <svg
+                    aria-hidden="true"
                     className="h-4 w-4"
                     fill="none"
                     stroke="currentColor"
@@ -644,7 +629,7 @@ const ProfilePage = () => {
 
           {isEditingAvatar && (
 
-            <div className="my-6 p-5 bg-slate-50 border border-indigo-100 rounded-2xl space-y-4">
+            <div className="my-6 space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-5">
 
 
               {/* Header */}
@@ -665,7 +650,7 @@ const ProfilePage = () => {
               {/* Error */}
               {updateError && (
 
-                <p className="text-xs font-medium text-red-600 bg-red-50 p-2.5 rounded-lg border border-red-200">
+                <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs font-medium text-rose-800">
 
                   {updateError}
 
@@ -691,7 +676,7 @@ const ProfilePage = () => {
                       className={`h-11 w-11 rounded-full p-0.5 border-2 transition-all duration-200 focus:outline-none shrink-0 ${
                         selectedAvatar ===
                         preset
-                          ? "border-indigo-600 ring-2 ring-indigo-600/20 scale-105"
+                          ? "scale-105 border-emerald-700 ring-2 ring-emerald-700/20"
                           : "border-transparent opacity-70 hover:opacity-100"
                       }`}
                     >
@@ -713,11 +698,13 @@ const ProfilePage = () => {
                 {/* Upload Button */}
                 <label
                   htmlFor={fileInputId}
-                  className="h-11 w-11 rounded-full border-2 border-dashed border-indigo-300 bg-white flex items-center justify-center cursor-pointer text-indigo-600 hover:border-indigo-600 hover:bg-indigo-50/50 transition-colors shrink-0"
+                  aria-label="Upload a custom profile picture"
+                  className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-dashed border-emerald-300 bg-white text-emerald-800 transition-colors hover:border-emerald-700 hover:bg-emerald-50"
                   title="Upload custom image"
                 >
 
                   <svg
+                    aria-hidden="true"
                     className="h-5 w-5"
                     fill="none"
                     stroke="currentColor"
@@ -784,7 +771,7 @@ const ProfilePage = () => {
                     updatingAvatar ||
                     isCropping
                   }
-                  className="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm transition-colors disabled:opacity-50 flex items-center gap-1.5"
+                  className="flex items-center gap-1.5 rounded-lg bg-emerald-800 px-4 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700 disabled:opacity-50"
                 >
 
                   {updatingAvatar
@@ -906,9 +893,10 @@ const ProfilePage = () => {
             {/* Account Created */}
             <div className="flex items-center gap-3">
 
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-800">
 
                 <svg
+                  aria-hidden="true"
                   className="h-5 w-5"
                   fill="none"
                   stroke="currentColor"
@@ -956,6 +944,7 @@ const ProfilePage = () => {
             >
 
               <svg
+                aria-hidden="true"
                 className="h-4 w-4"
                 fill="none"
                 stroke="currentColor"

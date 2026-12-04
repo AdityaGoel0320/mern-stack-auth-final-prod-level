@@ -1,7 +1,7 @@
 import axios from "axios";
 
-const baseUrl = "https://mern-stack-auth-final-prod-level.onrender.com";
-// const baseUrl = "http://localhost:9000";
+// const baseUrl = "https://mern-stack-auth-final-prod-level.onrender.com";
+const baseUrl = "http://localhost:9000";
 
 const api = axios.create({
   baseURL: `${baseUrl}/api/v1`,
@@ -38,7 +38,7 @@ api.interceptors.response.use(
     const isAuthError = status === 401 && (code === "TOKEN_EXPIRED" || code === "NO_ACCESS_TOKEN");
 
     if (!isAuthError) {
-      return Promise.reject(error);
+      throw error;
     }
 
     // ==========================================
@@ -49,7 +49,7 @@ api.interceptors.response.use(
       originalRequest.url?.includes("/auth/refresh-token")
     ) {
       console.warn(`[Axios] Blocked retry loop for url: ${originalRequest.url}`);
-      return Promise.reject(error);
+      throw error;
     }
 
     // ==========================================
@@ -63,7 +63,7 @@ api.interceptors.response.use(
           return api(originalRequest);
         })
         .catch((err) => {
-          return Promise.reject(err);
+          throw err;
         });
     }
 
@@ -94,9 +94,9 @@ api.interceptors.response.use(
       // Reject everything currently in the queue
       processQueue(refreshError, null);
 
-      window.location.replace("/login");
+      window.location.replace("/login?session=expired");
 
-      return Promise.reject(refreshError);
+      throw refreshError;
       
     } finally {
       isRefreshing = false;

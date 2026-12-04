@@ -126,7 +126,7 @@ const AvatarCropper = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
 
       <div className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl">
 
@@ -150,6 +150,7 @@ const AvatarCropper = ({
             aria-label="Close crop editor"
           >
             <svg
+              aria-hidden="true"
               className="h-5 w-5"
               fill="none"
               stroke="currentColor"
@@ -167,7 +168,7 @@ const AvatarCropper = ({
         </div>
 
         {/* Crop Area */}
-        <div className="relative h-[380px] w-full bg-gray-950">
+        <div className="relative h-95 w-full bg-gray-950">
 
           <Cropper
             image={image}
@@ -190,9 +191,9 @@ const AvatarCropper = ({
 
           <div className="mb-2 flex items-center justify-between">
 
-            <span className="text-xs font-medium text-gray-500">
+            <label htmlFor="avatar-zoom" className="text-xs font-medium text-gray-500">
               Zoom
-            </span>
+            </label>
 
             <span className="text-xs font-semibold text-gray-700">
               {zoom.toFixed(1)}x
@@ -207,17 +208,19 @@ const AvatarCropper = ({
             </span>
 
             <input
+              id="avatar-zoom"
               type="range"
               min={1}
               max={3}
               step={0.1}
               value={zoom}
+              aria-label="Zoom profile photo"
               onChange={(e) =>
                 setZoom(
                   Number(e.target.value)
                 )
               }
-              className="w-full accent-indigo-600"
+              className="w-full accent-emerald-700"
             />
 
             <span className="text-gray-400 text-sm">
@@ -242,7 +245,7 @@ const AvatarCropper = ({
           <button
             type="button"
             onClick={handleApplyCrop}
-            className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-indigo-700 active:scale-[0.98]"
+            className="rounded-lg bg-emerald-800 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-emerald-700"
           >
             Apply Crop
           </button>
